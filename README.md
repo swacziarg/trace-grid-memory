@@ -1,8 +1,8 @@
-# Trace — pattern transfer
+# Trace — coherent realignment
 
-A desktop browser game on a 16 × 16 board, with 16 colored and numbered synthetic neurons.
+A desktop browser game illustrating a coordinated rotation of grid-inspired firing patterns and environmental landmarks.
 
-## Run
+## Run locally
 
 ```sh
 python3 -m http.server 8765 --bind 127.0.0.1
@@ -12,16 +12,21 @@ Open http://localhost:8765. No installation, accounts, or external services requ
 
 ## Play
 
-1. Use arrow keys or WASD to make a route through the black wall islands to G.
-2. The first board hides unvisited patterns. Stepping onto a tile reveals it permanently. Each revealed tile is subdivided into the colors and numbers of neurons active there. Hover for an enlarged view. Unvisited tiles remain blank even on hover; a revealed white tile means no active neuron.
-3. Start transfer: a fully revealed new board has different walls and a different route. Your original sequence of activity patterns is preserved along that new route.
-4. Follow the next-pattern clue to a neighboring tile. A wrong move flashes as lava and leaves you in place.
-5. Guided mode resolves visually identical neighboring patterns with an outline only when needed. Memory mode hides clues.
+1. Use arrow keys or WASD to explore a route through the black wall islands to G. The 16 × 16 board offers many possible routes.
+2. Unvisited tiles hide their neuron patterns. Walking onto a tile reveals its numbered color segments permanently. Hover to enlarge discovered patterns. Walls and landmarks A, B, and C are always visible.
+3. In round two, the entire arrangement rotates by 90°, 180°, or 270° relative to the fixed screen compass. Walls, landmarks, the route, and all firing fields undergo the same rigid transformation. All neuron patterns are visible in this round.
+4. Compare the original landmark reference with their new positions to reorient. Follow the rotated version of your exact route, including backtracking.
+5. Guided mode previews the next three patterns; Memory mode hides them. No tile is marked as the answer. Use landmarks and remembered turns when patterns remain ambiguous. Incorrect steps count as lava mistakes and leave you in place.
 
-Backtracking in exploration remains part of the recorded sequence. Routes longer than 48 moves continue across successive transfer boards without dropping any steps.
+## What the model does—and does not—show
 
-## What this illustrates
+Each simulated neuron has compact fields centered on a triangular lattice, with six equally distant nearest neighbors. Cells have different spatial phases and scales. These deterministic tuning functions and hard field boundaries are illustrative simplifications, not recorded spike data.
 
-Exploration uses compact spatial firing fields on triangular lattices (six nearest neighbors), with different phases and scales for the 16 neurons. Field boundaries and rates are illustrative simplifications.
+In round two, activity at a position is evaluated at the inverse-rotated original coordinate. No individual tile is relabeled, no arbitrary route is generated, and no special-case neuron values are inserted. The transformation preserves every lattice's spacing and internal geometry. Rotating the arena and landmarks together makes this an idealized illustration of coordinated spatial realignment relative to a fixed external frame, not a model of cue conflict, neural learning, attractor dynamics, or path integration.
 
-Transfer deliberately assigns the recorded patterns to different positions. This is a game operation, not an empirical model of biological grid remapping: the transferred maps need not retain hexagonal structure. The code stores the sequence and validates moves; the simulated neurons do not learn or remember the route themselves.
+Ordinary program state stores the route and supplies clues. The neurons do not learn or remember the sequence. The game is not evidence for a Language of Thought and does not establish how the brain implements navigation.
+
+Scientific background:
+- [Hafting et al. (2005), Microstructure of a spatial map in the entorhinal cortex](https://www.nature.com/articles/nature03721)
+- [Fyhn et al. (2007), Hippocampal remapping and grid realignment in entorhinal cortex](https://www.nature.com/articles/nature05601)
+- [Dong & Fiete (2024), Grid Cells in Cognition: Mechanisms and Function](https://www.annualreviews.org/content/journals/10.1146/annurev-neuro-101323-112047)

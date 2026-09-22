@@ -99,73 +99,56 @@ export function activation(x,y,i) {
 }
 const coord=p=>`${p.x},${p.y}`;
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
-function rng(seed){let s=seed>>>0;return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
-export function createGame(seed=1) {return {seed,walls:makeWalls(seed),phase:'explore',position:{...START},start:{...START},goal:{...GOAL},route:[{...START}],step:0,mistakes:0,chapter:0,replayRoute:[],visitedReplay:[],boardLevels:null,sequence:null};}
-export function getLevels(game,x,y){return game.boardLevels?.get(`${x},${y}`)||COLORS.map((_,i)=>activation(x,y,i));}
+export const LANDMARKS = [
+ {id:'A',x:1,y:1,name:'Triangle'},
+ {id:'B',x:14,y:3,name:'Diamond'},
+ {id:'C',x:3,y:14,name:'Ring'}
+];
+// Coordinates are in a fixed screen/world frame; positive turns are clockwise.
+export function rotatePoint(point,turns=0){
+ let {x,y}=point;
+ for(let n=0;n<((turns%4)+4)%4;n++)[x,y]=[SIZE-1-y,x];
+ return {...point,x,y};
+}
+export function createGame(seed=1){
+ const walls=makeWalls(seed);
+ for(const p of LANDMARKS)walls.delete(coord(p));
+ return {seed,walls,originalWalls:new Set(walls),phase:'explore',position:{...START},start:{...START},goal:{...GOAL},route:[{...START}],step:0,mistakes:0,rotation:0,landmarks:LANDMARKS.map(p=>({...p})),replayRoute:[],visitedReplay:[],sequence:null};
+}
+export function getLevels(game,x,y){
+ const original=rotatePoint({x,y},-game.rotation);
+ return COLORS.map((_,i)=>activation(original.x,original.y,i));
+}
 export function getTargetLevels(game){return game.phase==='replay'?game.sequence[game.step+1]:null;}
 const signature=levels=>levels.map((v,i)=>v>0?i:-1).filter(i=>i>=0).join(',');
 export function getTieHint(game){
  const target=getTargetLevels(game);if(!target)return null;
- const expected=game.replayRoute[game.step-game.chapterOffset+1];
+ const expected=game.replayRoute[game.step+1];
  const sig=signature(target);
  const matches=DIRS.filter(([dx,dy])=>{const x=game.position.x+dx,y=game.position.y+dy;return x>=0&&y>=0&&x<SIZE&&y<SIZE&&!game.walls.has(`${x},${y}`)&&signature(getLevels(game,x,y))===sig;});
  return matches.length>1?expected:null;
 }
-function newRoute(length,seed){
- const random=rng(seed),start={x:0,y:random()<.5?0:15},path=[start],seen=new Set([coord(start)]);let budget=80000;
- function search(){
-  if(--budget<=0)return false;
-  const remaining=length-path.length+1,p=path[path.length-1];
-  if(remaining===0)return length<15||p.x>=12;
-  if(length>=15&&12-p.x>remaining)return false;
-  const options=DIRS.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy,rank:random()})).filter(n=>n.x>=0&&n.y>=0&&n.x<SIZE&&n.y<SIZE&&!seen.has(coord(n)));
-  options.sort((a,b)=>remaining<18?(b.x-a.x)*.6+a.rank-b.rank:a.rank-b.rank);
-  for(const n of options){const next={x:n.x,y:n.y},k=coord(next);seen.add(k);path.push(next);if(search())return true;path.pop();seen.delete(k);if(budget<=0)break;}
-  return false;
- }
- if(search())return path;
- // Bounded fallback: a connected self-avoiding snake, still distinct from the original start.
- const fallback=[];
- for(let row=0;row<SIZE;row++)for(let c=0;c<SIZE;c++){fallback.push({x:row%2?15-c:c,y:start.y===0?row:15-row});if(fallback.length===length+1)return fallback;}
-}
-function prepareChapter(game){
- game.chapterOffset=game.step;game.chapter++;
- const length=Math.min(48,game.route.length-1-game.step),seed=game.seed*1237+game.chapter*9011;
- game.replayRoute=newRoute(length,seed);game.start={...game.replayRoute[0]};game.goal={...game.replayRoute.at(-1)};game.position={...game.start};game.visitedReplay=[{...game.start}];
- const reserved=new Set(game.replayRoute.map(coord)),random=rng(seed+111);let walls=new Set();
- function connected(candidate){const seen=new Set([coord(game.start)]),q=[game.start];for(let h=0;h<q.length;h++){const p=q[h];for(const [dx,dy]of DIRS){const n={x:p.x+dx,y:p.y+dy},k=coord(n);if(n.x<0||n.y<0||n.x>=SIZE||n.y>=SIZE||candidate.has(k)||seen.has(k))continue;seen.add(k);q.push(n);}}return seen.size===SIZE*SIZE-candidate.size;}
- for(let n=0;n<180&&walls.size<48;n++){
-  const x=Math.floor(random()*SIZE),y=Math.floor(random()*SIZE),candidate=new Set(walls);
-  for(let dx=0;dx<2;dx++){const k=`${x+dx},${y}`;if(x+dx<SIZE&&!reserved.has(k))candidate.add(k);}
-  if(smallIslands(candidate)&&connected(candidate))walls=candidate;
- }
- game.walls=walls;game.boardLevels=new Map();
- for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)game.boardLevels.set(`${x},${y}`,COLORS.map((_,i)=>activation(x+game.chapter*2.7,y+game.chapter*1.3,i)));
- game.replayRoute.forEach((p,i)=>game.boardLevels.set(coord(p),[...game.sequence[game.chapterOffset+i]]));
- // Remove accidental matching decoys where possible. Preserved route patterns never change.
- game.replayRoute.slice(0,-1).forEach((p,i)=>{
-  const target=game.sequence[game.chapterOffset+i+1],sig=signature(target);
-  for(const [dx,dy]of DIRS){const x=p.x+dx,y=p.y+dy,k=`${x},${y}`;if(x<0||y<0||x>=SIZE||y>=SIZE||reserved.has(k)||walls.has(k))continue;
-   const levels=game.boardLevels.get(k);
-   if(signature(levels)===sig){const copy=[...levels];copy[15]=copy[15]>0?0:1;game.boardLevels.set(k,copy);}
-  }
- });
-}
 export function beginReplay(game){
  if(!['ready','replay','won'].includes(game.phase)||game.route.length<2)return false;
  if(!game.sequence)game.sequence=game.route.map(p=>COLORS.map((_,i)=>activation(p.x,p.y,i)));
- game.phase='replay';game.step=0;game.mistakes=0;game.chapter=0;prepareChapter(game);return true;
+ game.rotation=1+((game.seed-1)%3);
+ game.phase='replay';game.step=0;game.mistakes=0;
+ game.replayRoute=game.route.map(p=>rotatePoint(p,game.rotation));
+ game.start=rotatePoint(START,game.rotation);game.goal=rotatePoint(GOAL,game.rotation);
+ game.position={...game.start};game.visitedReplay=[{...game.start}];
+ game.walls=new Set([...game.originalWalls].map(key=>{const[x,y]=key.split(',').map(Number);return coord(rotatePoint({x,y},game.rotation));}));
+ game.landmarks=LANDMARKS.map(p=>rotatePoint(p,game.rotation));
+ return true;
 }
 export function move(game,dx,dy){
  if(Math.abs(dx)+Math.abs(dy)!==1||!['explore','replay'].includes(game.phase))return 'inactive';
  const next={x:game.position.x+dx,y:game.position.y+dy};
  if(next.x<0||next.y<0||next.x>=SIZE||next.y>=SIZE||game.walls.has(coord(next)))return 'blocked';
  if(game.phase==='replay'){
-  const expected=game.replayRoute[game.step-game.chapterOffset+1];
+  const expected=game.replayRoute[game.step+1];
   if(next.x!==expected.x||next.y!==expected.y){game.mistakes++;return 'lava';}
   game.position=next;game.step++;game.visitedReplay.push({...next});
   if(game.step===game.route.length-1){game.phase='won';return 'won';}
-  if(game.step-game.chapterOffset===game.replayRoute.length-1){prepareChapter(game);return 'new-grid';}
   return 'moved';
  }
  game.position=next;game.route.push(next);
