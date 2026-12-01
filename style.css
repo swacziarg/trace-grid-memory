@@ -24,3 +24,11 @@
 @media(max-width:850px){#onboarding{padding:22px}.onboarding-panels{gap:10px}.onboarding-panels article{padding:12px}.onboarding-panels p{font-size:14px}.onboarding-heading h1{font-size:25px}.onboarding-bottom{align-items:flex-start;flex-direction:column}}
 
 .pattern-step{display:flex;align-items:center;gap:10px;width:100%;padding:7px 0}.pattern-step+.pattern-step{border-top:1px solid #e9e1f2}.pattern-step-label{width:36px;flex-shrink:0;font-size:10px;font-weight:700;color:#82718f}.pattern-step:first-child .pattern-step-label{color:#56369a}.pattern-step-colors{display:flex;flex-wrap:wrap;gap:5px}
+
+#intro-game{max-width:680px;margin:auto}
+#onboarding:has(#intro-game:not([hidden])){width:min(740px,94vw)}
+.game-instructions{padding-left:1.8rem;margin:24px 0}
+.game-instructions li{padding-left:6px;margin:18px 0}
+.game-instructions li::marker{font-weight:700;color:var(--violet)}
+.game-instructions p{margin-top:4px;font-size:15px;color:#5f576d}
+@media(max-width:640px){.onboarding-panels{grid-template-columns:1fr}.onboarding-panels canvas{max-width:270px;margin:8px auto}.onboarding-bottom>div{flex-wrap:wrap}}

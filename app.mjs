@@ -65,7 +65,7 @@ async function replay(){
 $('main-action').onclick=replay;$('replay-again').onclick=replay;$('new-board').onclick=()=>{if(['explore','replay','ready'].includes(game.phase)&&game.route.length>1&&!confirm('Start a new board? Your current sequence will be cleared.'))return;game=createGame(game.seed+1);rotationRevealed=false;flash=null;hideHover();$('status').textContent='Fresh board. Cross to the G goal and record a color sequence.';render();canvas.focus();};
 for(const name of ['guided','memory'])$(name).onclick=()=>{mode=name;for(const n of ['guided','memory']){$(n).classList.toggle('selected',n===mode);$(n).setAttribute('aria-pressed',String(n===mode));}$('mode-description').textContent=mode==='guided'?'Look ahead through three patterns. Use landmarks and remembered turns when tiles look alike.':'No next-pattern clues. Use the landmarks to reorient your route memory.';render();};
 $('reveal-rotation').onclick=()=>{rotationRevealed=true;drawCompass();};
-const keymap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea,select,[contenteditable]'))return;const dir=keymap[e.key]||keymap[e.key.toLowerCase()];if(dir){e.preventDefault();act(dir);}});document.querySelectorAll('[data-direction]').forEach(b=>b.onclick=()=>{act(b.dataset.direction);canvas.focus();});
+const keymap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};document.addEventListener('keydown',e=>{if(onboarding||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea,select,[contenteditable]'))return;const dir=keymap[e.key]||keymap[e.key.toLowerCase()];if(dir){e.preventDefault();act(dir);}});document.querySelectorAll('[data-direction]').forEach(b=>b.onclick=()=>{act(b.dataset.direction);canvas.focus();});
 function updateHover(){if(!hovered)return;const levels=visibleLevels(hovered.x,hovered.y),wall=game.walls.has(`${hovered.x},${hovered.y}`);const hc=$('hover-canvas').getContext('2d');paintTile(hc,0,0,160,levels,wall);$('hover-title').textContent=`Tile ${hovered.x+1}, ${hovered.y+1}`;$('hover-description').textContent=wall?'Wall · blocked':!isRevealed(hovered.x,hovered.y)?'Unexplored · step here to reveal its neurons':activeIds(levels).length?`Neurons ${activeIds(levels).join(', ')}`:'No active neurons';}
 function hideHover(){hovered=null;$('tile-hover').hidden=true;}
 canvas.addEventListener('pointermove',e=>{if(onboarding||reorienting||['ready','won'].includes(game.phase))return;const rect=canvas.getBoundingClientRect();hovered={x:Math.max(0,Math.min(SIZE-1,Math.floor((e.clientX-rect.left)/rect.width*SIZE))),y:Math.max(0,Math.min(SIZE-1,Math.floor((e.clientY-rect.top)/rect.height*SIZE)))};const hover=$('tile-hover');hover.hidden=false;hover.style.left=`${Math.max(8,Math.min(window.innerWidth-198,e.clientX+20))}px`;hover.style.top=`${Math.max(8,Math.min(window.innerHeight-238,e.clientY-100))}px`;updateHover();draw();});canvas.addEventListener('pointerleave',()=>{hideHover();draw();});window.addEventListener('scroll',hideHover,{passive:true});
@@ -120,6 +120,17 @@ function launchIntro(){
  }
  introFrame=requestAnimationFrame(frame);
 }
+function showOnboardingPage(showGame){
+ const dialog=$('onboarding');
+ const title=showGame?$('game-intro-title'):$('onboarding-title');
+ $('intro-science').hidden=showGame;
+ $('intro-game').hidden=!showGame;
+ dialog.setAttribute('aria-labelledby',title.id);
+ dialog.scrollTop=0;
+ title.focus({preventScroll:true});
+}
+$('next-onboarding').onclick=()=>showOnboardingPage(true);
+$('back-onboarding').onclick=()=>showOnboardingPage(false);
 $('start-onboarding').onclick=launchIntro;$('skip-onboarding').onclick=finishOnboarding;$('skip-build').onclick=finishOnboarding;
 $('onboarding').addEventListener('cancel',event=>{event.preventDefault();finishOnboarding();});
-drawIntroCards();$('onboarding').showModal();$('start-onboarding').focus();
+drawIntroCards();$('onboarding').showModal();showOnboardingPage(false);
