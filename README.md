@@ -1,6 +1,6 @@
-# Trace — coherent realignment
+# Trace
 
-A desktop browser game illustrating a coordinated rotation of grid-inspired firing patterns and environmental landmarks.
+Walk a route through a maze. Then the maze rotates, and you have to retrace your steps using landmarks and patterns inspired by grid cells. Trace is a small browser game about how we find our bearings when our surroundings shift.
 
 ## Run locally
 
