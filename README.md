@@ -2,6 +2,8 @@
 
 Walk a route through a maze. Then the maze rotates, and you have to retrace your steps using landmarks and patterns inspired by grid cells. Trace is a small browser game about how we find our bearings when our surroundings shift.
 
+[Play Trace](https://swacziarg.github.io/trace-grid-memory/)
+
 ## Run locally
 
 ```sh
