@@ -27,7 +27,21 @@ function draw(){const cell=canvas.width/SIZE;ctx.fillStyle='#e4e0d8';ctx.fillRec
  if(flash){ctx.fillStyle='#f48372bb';ctx.fillRect(flash.x*cell+1,flash.y*cell+1,cell-2,cell-2);}const p=game.position;ctx.shadowColor='#24243b99';ctx.shadowBlur=9;ctx.fillStyle='#24243b';ctx.beginPath();ctx.arc((p.x+.5)*cell,(p.y+.5)*cell,cell*.18,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='white';ctx.lineWidth=3;ctx.stroke();
  if(hovered){ctx.strokeStyle='#25243b';ctx.lineWidth=3;ctx.strokeRect(hovered.x*cell+1.5,hovered.y*cell+1.5,cell-3,cell-3);}}
 function chips(levels){const ids=activeIds(levels);return ids.length?ids.map(id=>`<span class="pattern-chip" style="background:${COLORS[id-1]};color:${textColor(COLORS[id-1])}">${id}</span>`).join(''):'<span class="silent-chip">White tile</span>';}
-function render(){draw();drawCompass();
+const boardViewport=$('board-viewport'), zoomButton=$('board-zoom');
+const zoomLayout=window.matchMedia('(max-width:759px), (pointer:coarse)');
+let zoomRequested=false;
+function frameBoard(){
+ const zoomed=zoomRequested&&zoomLayout.matches&&!reorienting&&!onboarding;
+ boardViewport.classList.toggle('zoomed',zoomed);
+ zoomButton.setAttribute('aria-pressed',String(zoomed));
+ zoomButton.setAttribute('aria-label',zoomed?'Show whole board':'Enlarge board');
+ zoomButton.querySelector('span').textContent=zoomed?'Fit':'Zoom';
+ const c=canvas.clientWidth/SIZE,p=game.position;
+ boardViewport.scrollTo({left:zoomed?(p.x+.5)*c-boardViewport.clientWidth/2:0,top:zoomed?(p.y+.5)*c-boardViewport.clientHeight/2:0});
+}
+zoomButton.onclick=()=>{zoomRequested=!zoomRequested;frameBoard();};
+zoomLayout.addEventListener('change',()=>{if(!zoomLayout.matches)zoomRequested=false;frameBoard();});
+function render(){draw();drawCompass();frameBoard();
  const replay=game.phase==='replay',won=game.phase==='won',ready=game.phase==='ready';
  $('phase-title').textContent=replay?'Retrace your route.':won?'Route complete.':ready?'Ready to rotate.':'Walk from S to G.';
  $('step-count').textContent=replay||won?`${game.step} / ${game.route.length-1}`:game.route.length-1;
@@ -53,7 +67,7 @@ function render(){draw();drawCompass();
 function act(direction){if(onboarding)return 'onboarding';if(reorienting)return 'rotating';if(!directions[direction])return;const [dx,dy]=directions[direction],attempted={x:game.position.x+dx,y:game.position.y+dy},result=move(game,dx,dy);if(result==='lava'){flash=attempted;clearTimeout(flashTimer);document.querySelector('.play-panel').classList.remove('lava');void canvas.offsetWidth;document.querySelector('.play-panel').classList.add('lava');flashTimer=setTimeout(()=>{flash=null;draw();},450);$('status').textContent='Off route. Try another direction.';}else if(result==='blocked')$('status').textContent='Blocked.';else if(result==='ready')$('status').textContent='Route saved.';else if(result==='won')$('status').textContent='Route complete.';else if(result==='moved')$('status').textContent='';render();return result;}
 async function replay(){
  if(reorienting||!['ready','replay','won'].includes(game.phase))return;
- reorienting=true;hideHover();flash=null;clearTimeout(flashTimer);draw();
+ reorienting=true;frameBoard();hideHover();flash=null;clearTimeout(flashTimer);draw();
  const buttons=[...document.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
  $('board-message').hidden=true;
  $('current-map').hidden=false;
@@ -78,10 +92,10 @@ async function replay(){
    $('status').textContent='';
   }
  }finally{
-  spin?.cancel();compassSpin?.cancel();reorienting=false;buttons.forEach(b=>b.disabled=false);render();canvas.focus();
+  spin?.cancel();compassSpin?.cancel();reorienting=false;buttons.forEach(b=>b.disabled=false);render();canvas.focus({preventScroll:true});
  }
 }
-$('main-action').onclick=replay;$('replay-again').onclick=replay;$('new-board').onclick=()=>{if(['explore','replay','ready'].includes(game.phase)&&game.route.length>1&&!confirm('Start a new board? Your current sequence will be cleared.'))return;game=createGame(game.seed+1);rotationRevealed=false;flash=null;hideHover();$('landmarks').open=false;$('status').textContent='New board.';render();canvas.focus();};
+$('main-action').onclick=replay;$('replay-again').onclick=replay;$('new-board').onclick=()=>{if(['explore','replay','ready'].includes(game.phase)&&game.route.length>1&&!confirm('Start a new board? Your current sequence will be cleared.'))return;game=createGame(game.seed+1);rotationRevealed=false;flash=null;hideHover();$('landmarks').open=false;$('status').textContent='New board.';render();canvas.focus({preventScroll:true});};
 for(const name of ['guided','memory'])$(name).onclick=()=>{mode=name;for(const n of ['guided','memory']){$(n).classList.toggle('selected',n===mode);$(n).setAttribute('aria-pressed',String(n===mode));}render();};
 $('reveal-rotation').onclick=()=>{rotationRevealed=true;drawCompass();};
 const keymap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};document.addEventListener('keydown',e=>{if(onboarding||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea,select,[contenteditable]'))return;const dir=keymap[e.key]||keymap[e.key.toLowerCase()];if(dir){e.preventDefault();act(dir);}});document.querySelectorAll('[data-direction]').forEach(b=>b.onclick=()=>{act(b.dataset.direction);canvas.focus({preventScroll:true});});
@@ -106,7 +120,7 @@ function finishOnboarding(){
  if($('onboarding').open)$('onboarding').close();
  document.querySelectorAll('button').forEach(b=>b.disabled=false);
  document.querySelectorAll('.neuron').forEach(n=>n.classList.remove('intro-active'));
- render();$('status').textContent='';canvas.focus();
+ render();$('status').textContent='';canvas.focus({preventScroll:true});
 }
 function launchIntro(){
  $('onboarding').close();hideHover();onboarding=true;introCount=0;$('activity').open=true;render();

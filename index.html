@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trace | A spatial memory game</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%233b5146'/%3E%3Cpath d='M10 27V13h10v14h10' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css?v=f84b461759"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trace | A spatial memory game</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%233b5146'/%3E%3Cpath d='M10 27V13h10v14h10' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css?v=c76e4b3271"></head>
 <body><dialog id="onboarding" aria-labelledby="onboarding-title">
  <section id="intro-science">
  <div class="onboarding-heading"><span class="eyebrow">1 OF 2 · YOUR INNER MAP</span><h1 id="onboarding-title" tabindex="-1">How does a brain keep track of a place?</h1><p>Three ideas. Then it’s your turn to explore.</p></div>
@@ -35,13 +35,16 @@
    </div>
    <div class="board-wrap">
     <div id="intro-progress" hidden aria-live="polite"><span id="intro-progress-text">Building your spatial map…</span><button id="skip-build" type="button">Skip animation</button></div>
-    <canvas id="board" width="896" height="896" tabindex="0" role="img" aria-label="16 by 16 game board. Use arrow keys or WASD to move."></canvas>
+    <div id="board-viewport"><canvas id="board" width="896" height="896" tabindex="0" role="img" aria-label="16 by 16 game board. Use arrow keys or WASD to move."></canvas></div>
     <div id="board-message" class="board-message" hidden><h2 id="message-title"></h2><p id="message-copy"></p><button id="main-action" class="primary">Rotate the world</button></div>
    </div>
    <p id="status" role="status" aria-live="polite"></p>
+   <div class="touch-controls">
+   <button id="board-zoom" type="button" class="zoom-button" aria-controls="board-viewport" aria-label="Enlarge board" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><path d="m14 14 4.5 4.5M7.5 10h5"/><path class="zoom-plus" d="M10 7.5v5"/></svg><span>Zoom</span></button>
    <div class="direction-pad" role="group" aria-label="Movement controls">
     <button data-direction="up" aria-label="Move up">↑</button>
     <div><button data-direction="left" aria-label="Move left">←</button><button data-direction="down" aria-label="Move down">↓</button><button data-direction="right" aria-label="Move right">→</button></div>
+   </div>
    </div>
    <div id="touch-clues"></div>
   </section>
@@ -82,4 +85,4 @@
   </aside>
  </div>
 </main>
-<div id="tile-hover" class="tile-hover" hidden aria-hidden="true"><strong id="hover-title"></strong><canvas id="hover-canvas" width="160" height="160"></canvas><span id="hover-description"></span></div><script type="module" src="app.mjs?v=6929ab95c0"></script></body></html>
+<div id="tile-hover" class="tile-hover" hidden aria-hidden="true"><strong id="hover-title"></strong><canvas id="hover-canvas" width="160" height="160"></canvas><span id="hover-description"></span></div><script type="module" src="app.mjs?v=2ddf66d3da"></script></body></html>
