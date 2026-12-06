@@ -7,23 +7,50 @@ const surface={
  lines:tone('lines','#e4e0d8'),mapPaper:tone('map-paper','#f4f1ea'),mapLines:tone('map-lines','#ded9ce'),
  grain:theme.getPropertyValue('--trace-ink-grain').trim()==='1',
 };
+const boardArt={};
+for(const name of ['paper','pigment']){
+ const src=canvas.getAttribute('data-'+name+'-art');
+ if(!src)continue;
+ const img=new Image();
+ img.onload=()=>{boardArt[name]=img;requestAnimationFrame(draw);};
+ img.src=src;
+}
+function paperGrain(context,x,y,w,h){
+ const paper=boardArt.paper;
+ if(!paper)return;
+ const sw=paper.naturalWidth*.58,sh=paper.naturalHeight*.58;
+ context.save();
+ context.globalCompositeOperation='soft-light';
+ context.globalAlpha=.42;
+ context.drawImage(paper,paper.naturalWidth*.21,paper.naturalHeight*.21,sw,sh,x,y,w,h);
+ context.restore();
+}
 const directions={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const activeIds=levels=>levels.flatMap((level,i)=>level>0?[i+1]:[]);
 const isRevealed=(x,y)=>['replay','won'].includes(game.phase)||game.route.some(p=>p.x===x&&p.y===y);
 const visibleLevels=(x,y)=>introCount!==null?getLevels(game,x,y).map((v,i)=>i<introCount?v:0):isRevealed(x,y)?getLevels(game,x,y):COLORS.map(()=>0);
 $('neurons').innerHTML=COLORS.map((color,i)=>`<div class="neuron" aria-label="Neuron ${i+1}, spacing ${SCALES[i]} squares" title="Neuron ${i+1} · original spacing ${SCALES[i]} squares"><span class="neuron-light" style="background:${color}">${i+1}</span><div class="activity-track"><div class="activity-fill" style="background:${color}"></div><span class="target-marker" style="color:${color}" hidden></span></div><span class="activity-value">0%</span></div>`).join('');
 function textColor(hex){const c=hex.replace('#','');return parseInt(c.slice(0,2),16)*.299+parseInt(c.slice(2,4),16)*.587+parseInt(c.slice(4,6),16)*.114>160?'#242438':'#ffffff';}
-function paintTile(context,x,y,size,levels,wall=false){context.fillStyle=surface.tile;context.fillRect(x,y,size,size);if(wall){context.fillStyle=surface.wall;context.fillRect(x,y,size,size);
- if(surface.grain){
+function paintTile(context,x,y,size,levels,wall=false){if(!boardArt.paper||context!==ctx){context.fillStyle=surface.tile;context.fillRect(x,y,size,size);}
+ if(wall){
+ const pigment=boardArt.pigment;
+ if(pigment){
+  context.save();
+  context.translate(x+size/2,y+size/2);
+  context.rotate(Math.floor((x*13+y*29)%4)*Math.PI/2);
+  context.drawImage(pigment,-size/2,-size/2,size,size);
+  context.restore();
+ }else{context.fillStyle=surface.wall;context.fillRect(x,y,size,size);}
+ if(surface.grain&&!pigment){
   context.fillStyle='#ecd2ae18';
   for(let i=0;i<15;i++){
    const u=((x*25+y*7+i*137)%173)/173,v=((x*9+y*27+i*127)%227)/227;
    context.fillRect(x+u*(size-2),y+v*(size-2),size*.035,size*.014);
   }
  }
- context.strokeStyle=surface.wallMark;context.lineWidth=Math.max(2,size*.044);context.beginPath();context.moveTo(x+size*.36,y+size*.36);context.lineTo(x+size*.64,y+size*.64);context.moveTo(x+size*.64,y+size*.36);context.lineTo(x+size*.36,y+size*.64);context.stroke();return;}
+ context.strokeStyle=surface.wallMark;context.lineWidth=Math.max(2,size*(pigment ? .061 : .044));context.beginPath();context.moveTo(x+size*.36,y+size*.36);context.lineTo(x+size*.64,y+size*.64);context.moveTo(x+size*.64,y+size*.36);context.lineTo(x+size*.36,y+size*.64);context.stroke();return;}
  const ids=activeIds(levels),cols=Math.ceil(Math.sqrt(ids.length)),rows=Math.ceil(ids.length/cols);if(!ids.length)return;
- for(let row=0;row<rows;row++){const count=Math.min(cols,ids.length-row*cols),width=size/count,height=size/rows;for(let col=0;col<count;col++){const id=ids[row*cols+col],left=x+col*width,top=y+row*height;context.fillStyle=COLORS[id-1];context.fillRect(left,top,width,height);context.strokeStyle='#ffffff55';context.lineWidth=.8;context.strokeRect(left+.4,top+.4,width-.8,height-.8);context.fillStyle=textColor(COLORS[id-1]);context.font=`700 ${Math.max(9,Math.min(width*.55,height*.59,23))}px system-ui`;context.textAlign='center';context.textBaseline='middle';context.fillText(id,left+width/2,top+height/2,width-1.8);}}
+ for(let row=0;row<rows;row++){const count=Math.min(cols,ids.length-row*cols),width=size/count,height=size/rows;for(let col=0;col<count;col++){const id=ids[row*cols+col],left=x+col*width,top=y+row*height;context.fillStyle=COLORS[id-1];context.fillRect(left,top,width,height);paperGrain(context,left,top,width,height);context.strokeStyle='#ffffff55';context.lineWidth=.8;context.strokeRect(left+.4,top+.4,width-.8,height-.8);context.fillStyle=textColor(COLORS[id-1]);context.font=`700 ${Math.max(9,Math.min(width*.55,height*.59,23))}px system-ui`;context.textAlign='center';context.textBaseline='middle';context.fillText(id,left+width/2,top+height/2,width-1.8);}}
 }
 function landmark(context,mark,cx,cy,r){
  context.save();context.fillStyle='#fff';context.strokeStyle='#25243b';context.lineWidth=Math.max(2,r*.15);context.beginPath();
@@ -35,7 +62,14 @@ function landmark(context,mark,cx,cy,r){
 function drawCompass(){for(const [id,marks] of [['reference-compass',LANDMARKS],['current-compass',game.landmarks||LANDMARKS]]){const c=$(id),g=c.getContext('2d'),pad=13,span=c.width-pad*2;g.clearRect(0,0,c.width,c.height);g.fillStyle=surface.mapPaper;g.fillRect(pad,pad,span,span);g.strokeStyle=surface.mapLines;g.lineWidth=1;for(let n=0;n<=4;n++){const a=pad+n*span/4;g.beginPath();g.moveTo(a,pad);g.lineTo(a,pad+span);g.moveTo(pad,a);g.lineTo(pad+span,a);g.stroke();}for(const mark of marks)landmark(g,mark,pad+(mark.x+.5)/SIZE*span,pad+(mark.y+.5)/SIZE*span,8);}
  const inReplay=['replay','won'].includes(game.phase);$('reveal-rotation').hidden=!inReplay||rotationRevealed;$('rotation-answer').hidden=!inReplay||!rotationRevealed;$('rotation-answer').textContent=rotationRevealed?`${game.rotation*90}° clockwise.`:'';
 }
-function draw(){const cell=canvas.width/SIZE;ctx.fillStyle=surface.lines;ctx.fillRect(0,0,canvas.width,canvas.height);const visibleRoute=['replay','won'].includes(game.phase)?(game.visitedReplay||[]):game.route;const route=new Set(visibleRoute.map(p=>`${p.x},${p.y}`));
+function draw(){const cell=canvas.width/SIZE;ctx.fillStyle=surface.lines;ctx.fillRect(0,0,canvas.width,canvas.height);
+ if(boardArt.paper){
+  ctx.drawImage(boardArt.paper,0,0,canvas.width,canvas.height);
+  ctx.strokeStyle=surface.lines;ctx.lineWidth=1.25;ctx.beginPath();
+  for(let i=1;i<SIZE;i++){const at=i*cell;ctx.moveTo(at,0);ctx.lineTo(at,canvas.height);ctx.moveTo(0,at);ctx.lineTo(canvas.width,at);}
+  ctx.stroke();
+ }
+ const visibleRoute=['replay','won'].includes(game.phase)?(game.visitedReplay||[]):game.route;const route=new Set(visibleRoute.map(p=>`${p.x},${p.y}`));
  for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){const key=`${x},${y}`,left=x*cell,top=y*cell;paintTile(ctx,left+1,top+1,cell-2,visibleLevels(x,y),game.walls.has(key));if(!game.walls.has(key)&&route.has(key)){ctx.strokeStyle='#25243b';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.strokeRect(left+4,top+4,cell-8,cell-8);ctx.setLineDash([]);}}
  for(const mark of game.landmarks||LANDMARKS)landmark(ctx,mark,(mark.x+.5)*cell,(mark.y+.5)*cell,cell*.32);
  for(const [p,label]of [[game.start||START,'S'],[game.goal||GOAL,'G']]){ctx.fillStyle='#25243b';ctx.fillRect(p.x*cell+1,p.y*cell+1,23,21);ctx.fillStyle='#fff';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,p.x*cell+12.5,p.y*cell+11.5);}
