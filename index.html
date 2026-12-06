@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trace | A spatial memory game</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%233b5146'/%3E%3Cpath d='M10 27V13h10v14h10' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css?v=7f378ff604"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trace | A spatial memory game</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%233b5146'/%3E%3Cpath d='M10 27V13h10v14h10' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css?v=ee32f6e46a"></head>
 <body><dialog id="onboarding" aria-labelledby="onboarding-title">
  <section id="intro-science">
  <div class="onboarding-heading"><span class="eyebrow">1 OF 2</span><h1 id="onboarding-title" tabindex="-1">How does your brain keep track of where you are?</h1></div>
@@ -22,7 +22,18 @@
   </ol>
   <div class="onboarding-bottom"><p>Use the arrow keys, WASD, or the on-screen arrows.</p><div><button id="back-onboarding" class="quiet">← Back</button><button id="start-onboarding" class="primary">Build grid →</button></div></div>
  </section>
-</dialog><main id="trace">
+</dialog>
+<dialog id="reset-board" aria-labelledby="reset-title" aria-describedby="reset-copy">
+ <form method="dialog">
+  <h2 id="reset-title">Start a new board?</h2>
+  <p id="reset-copy">This clears your current route.</p>
+  <div class="reset-actions">
+   <button class="quiet" value="keep" autofocus>Keep playing</button>
+   <button class="primary" value="new">New board</button>
+  </div>
+ </form>
+</dialog>
+<main id="trace">
  <header class="site-head">
   <h1><a class="brand" href="./">Trace</a></h1>
   <button id="new-board" class="quiet">New board</button>
@@ -85,4 +96,4 @@
   </aside>
  </div>
 </main>
-<div id="tile-hover" class="tile-hover" hidden aria-hidden="true"><strong id="hover-title"></strong><canvas id="hover-canvas" width="160" height="160"></canvas><span id="hover-description"></span></div><script type="module" src="app.mjs?v=0c422db375"></script></body></html>
+<div id="tile-hover" class="tile-hover" hidden aria-hidden="true"><strong id="hover-title"></strong><canvas id="hover-canvas" width="160" height="160"></canvas><span id="hover-description"></span></div><script type="module" src="app.mjs?v=4c2c52dbc8"></script></body></html>

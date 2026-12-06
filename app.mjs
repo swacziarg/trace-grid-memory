@@ -1,5 +1,5 @@
 import {SIZE,START,GOAL,COLORS,SCALES,LANDMARKS,getLevels,getTargetLevels,createGame,beginReplay,move} from './engine.mjs';
-const $=id=>document.getElementById(id),canvas=$('board'),ctx=canvas.getContext('2d');let game=createGame(),mode='guided',flash=null,flashTimer,hovered=null,rotationRevealed=false,reorienting=false,onboarding=true,introCount=null,introFrame=0;
+const $=id=>document.getElementById(id),canvas=$('board'),ctx=canvas.getContext('2d'),resetDialog=$('reset-board');let game=createGame(),mode='guided',flash=null,flashTimer,hovered=null,rotationRevealed=false,reorienting=false,onboarding=true,introCount=null,introFrame=0;
 const directions={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const activeIds=levels=>levels.flatMap((level,i)=>level>0?[i+1]:[]);
 const isRevealed=(x,y)=>['replay','won'].includes(game.phase)||game.route.some(p=>p.x===x&&p.y===y);
@@ -64,9 +64,9 @@ function render(){draw();drawCompass();frameBoard();
  document.querySelectorAll('.neuron').forEach((row,i)=>{const a=current[i];row.querySelector('.activity-fill').style.width=`${a*100}%`;row.querySelector('.activity-value').textContent=`${Math.round(a*100)}%`;const light=row.querySelector('.neuron-light');light.style.opacity=a>0?1:.2;light.style.color=textColor(COLORS[i]);const marker=row.querySelector('.target-marker');marker.hidden=!target;if(target)marker.style.left=`${target[i]*100}%`;});
 
  if(hovered)updateHover();}
-function act(direction){if(onboarding)return 'onboarding';if(reorienting)return 'rotating';if(!directions[direction])return;const [dx,dy]=directions[direction],attempted={x:game.position.x+dx,y:game.position.y+dy},result=move(game,dx,dy);if(result==='lava'){flash=attempted;clearTimeout(flashTimer);document.querySelector('.play-panel').classList.remove('lava');void canvas.offsetWidth;document.querySelector('.play-panel').classList.add('lava');flashTimer=setTimeout(()=>{flash=null;draw();},450);$('status').textContent='Off route. Try another direction.';}else if(result==='blocked')$('status').textContent='Blocked.';else if(result==='ready')$('status').textContent='Route saved.';else if(result==='won')$('status').textContent='Route complete.';else if(result==='moved')$('status').textContent='';render();return result;}
+function act(direction){if(onboarding)return 'onboarding';if(resetDialog.open)return 'confirming';if(reorienting)return 'rotating';if(!directions[direction])return;const [dx,dy]=directions[direction],attempted={x:game.position.x+dx,y:game.position.y+dy},result=move(game,dx,dy);if(result==='lava'){flash=attempted;clearTimeout(flashTimer);document.querySelector('.play-panel').classList.remove('lava');void canvas.offsetWidth;document.querySelector('.play-panel').classList.add('lava');flashTimer=setTimeout(()=>{flash=null;draw();},450);$('status').textContent='Off route. Try another direction.';}else if(result==='blocked')$('status').textContent='Blocked.';else if(result==='ready')$('status').textContent='Route saved.';else if(result==='won')$('status').textContent='Route complete.';else if(result==='moved')$('status').textContent='';render();return result;}
 async function replay(){
- if(reorienting||!['ready','replay','won'].includes(game.phase))return;
+ if(resetDialog.open||reorienting||!['ready','replay','won'].includes(game.phase))return;
  reorienting=true;frameBoard();hideHover();flash=null;clearTimeout(flashTimer);draw();
  const buttons=[...document.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
  $('board-message').hidden=true;
@@ -95,10 +95,28 @@ async function replay(){
   spin?.cancel();compassSpin?.cancel();reorienting=false;buttons.forEach(b=>b.disabled=false);render();canvas.focus({preventScroll:true});
  }
 }
-$('main-action').onclick=replay;$('replay-again').onclick=replay;$('new-board').onclick=()=>{if(['explore','replay','ready'].includes(game.phase)&&game.route.length>1&&!confirm('Start a new board? Your current sequence will be cleared.'))return;game=createGame(game.seed+1);rotationRevealed=false;flash=null;hideHover();$('landmarks').open=false;$('status').textContent='New board.';render();canvas.focus({preventScroll:true});};
+function newBoard(){
+ game=createGame(game.seed+1);rotationRevealed=false;flash=null;clearTimeout(flashTimer);hideHover();
+ $('landmarks').open=false;$('status').textContent='New board.';render();canvas.focus({preventScroll:true});
+}
+$('main-action').onclick=replay;
+$('replay-again').onclick=replay;
+$('new-board').onclick=()=>{
+ if(onboarding||reorienting||resetDialog.open)return;
+ if(['explore','replay','ready'].includes(game.phase)&&game.route.length>1){
+  if(hovered){hideHover();draw();}
+  resetDialog.returnValue='';
+  resetDialog.showModal();
+ }else newBoard();
+};
+resetDialog.addEventListener('close',()=>{
+ if(resetDialog.returnValue==='new')newBoard();
+ else $('new-board').focus({preventScroll:true});
+});
+
 for(const name of ['guided','memory'])$(name).onclick=()=>{mode=name;for(const n of ['guided','memory']){$(n).classList.toggle('selected',n===mode);$(n).setAttribute('aria-pressed',String(n===mode));}render();};
 $('reveal-rotation').onclick=()=>{rotationRevealed=true;drawCompass();};
-const keymap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};document.addEventListener('keydown',e=>{if(onboarding||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea,select,[contenteditable]'))return;const dir=keymap[e.key]||keymap[e.key.toLowerCase()];if(dir){e.preventDefault();act(dir);}});document.querySelectorAll('[data-direction]').forEach(b=>b.onclick=()=>{act(b.dataset.direction);canvas.focus({preventScroll:true});});
+const keymap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};document.addEventListener('keydown',e=>{if(onboarding||resetDialog.open||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea,select,[contenteditable]'))return;const dir=keymap[e.key]||keymap[e.key.toLowerCase()];if(dir){e.preventDefault();act(dir);}});document.querySelectorAll('[data-direction]').forEach(b=>b.onclick=()=>{act(b.dataset.direction);canvas.focus({preventScroll:true});});
 function updateHover(){if(!hovered)return;const levels=visibleLevels(hovered.x,hovered.y),wall=game.walls.has(`${hovered.x},${hovered.y}`);const hc=$('hover-canvas').getContext('2d');paintTile(hc,0,0,160,levels,wall);$('hover-title').textContent=`Tile ${hovered.x+1}, ${hovered.y+1}`;$('hover-description').textContent=wall?'Wall · blocked':!isRevealed(hovered.x,hovered.y)?'Unexplored · step here to reveal its neurons':activeIds(levels).length?`Neurons ${activeIds(levels).join(', ')}`:'No active neurons';}
 function hideHover(){hovered=null;$('tile-hover').hidden=true;}
 canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||onboarding||reorienting||['ready','won'].includes(game.phase))return;const rect=canvas.getBoundingClientRect();hovered={x:Math.max(0,Math.min(SIZE-1,Math.floor((e.clientX-rect.left)/rect.width*SIZE))),y:Math.max(0,Math.min(SIZE-1,Math.floor((e.clientY-rect.top)/rect.height*SIZE)))};const hover=$('tile-hover');hover.hidden=false;hover.style.left=`${Math.max(8,Math.min(window.innerWidth-198,e.clientX+20))}px`;hover.style.top=`${Math.max(8,Math.min(window.innerHeight-238,e.clientY-100))}px`;updateHover();draw();});canvas.addEventListener('pointerleave',()=>{hideHover();draw();});window.addEventListener('scroll',hideHover,{passive:true});
