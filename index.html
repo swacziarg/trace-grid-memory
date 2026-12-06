@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trace | A spatial memory game</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%237758e8'/%3E%3Cpath d='M10 27V13h10v14h10' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css?v=e9aca608d0"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trace | A spatial memory game</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%233b5146'/%3E%3Cpath d='M10 27V13h10v14h10' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css?v=53257e3a87"></head>
 <body><dialog id="onboarding" aria-labelledby="onboarding-title">
  <section id="intro-science">
  <div class="onboarding-heading"><span class="eyebrow">1 OF 2 · YOUR INNER MAP</span><h1 id="onboarding-title" tabindex="-1">How does a brain keep track of a place?</h1><p>Three ideas. Then it’s your turn to explore.</p></div>
@@ -38,44 +38,48 @@
     <canvas id="board" width="896" height="896" tabindex="0" role="img" aria-label="16 by 16 game board. Use arrow keys or WASD to move."></canvas>
     <div id="board-message" class="board-message" hidden><h2 id="message-title"></h2><p id="message-copy"></p><button id="main-action" class="primary">Rotate the world</button></div>
    </div>
+   <p id="status" role="status" aria-live="polite"></p>
    <div class="direction-pad" role="group" aria-label="Movement controls">
     <button data-direction="up" aria-label="Move up">↑</button>
     <div><button data-direction="left" aria-label="Move left">←</button><button data-direction="down" aria-label="Move down">↓</button><button data-direction="right" aria-label="Move right">→</button></div>
    </div>
-   <div class="board-footer">
-    <div class="legend"><span><i class="dot start">S</i>Start</span><span><i class="dot goal">G</i>Goal</span><span><i class="dot wall">×</i>Wall</span><span id="path-key"><i class="dot path"></i>Your route</span></div>
-    <span class="keys">Arrow keys or WASD</span>
-   </div>
-   <p id="status" role="status" aria-live="polite"></p>
+   <div id="touch-clues"></div>
   </section>
   <aside class="field-notes" aria-label="Game aids">
+   <div id="desktop-clues">
+    <section id="next-pattern" class="next-pattern" aria-label="Next patterns" hidden><h2>Pattern clues</h2><div id="next-pattern-chips"></div></section>
+   </div>
    <section class="mode-panel" aria-labelledby="mode-title">
     <h2 id="mode-title">Replay mode</h2>
-    <div class="mode-control" role="group" aria-label="Replay mode"><button id="guided" aria-pressed="true" class="selected">Guided</button><button id="memory" aria-pressed="false">Memory</button></div>
-    <p id="mode-description" class="mode-description">See up to three upcoming patterns.</p>
-    <section id="next-pattern" class="next-pattern" aria-label="Next patterns" hidden><h3>Next patterns</h3><div id="next-pattern-chips"></div></section>
+    <div class="mode-control" role="group" aria-label="Replay mode"><button id="guided" aria-pressed="true" class="selected" title="See the next three patterns">Guided</button><button id="memory" aria-pressed="false" title="Play without a pattern preview">Memory</button></div>
    </section>
-   <section class="landmark-panel">
-    <div class="landmark-heading"><h2>Landmarks</h2><span class="screen-compass" title="Screen north stays up">N ↑</span></div>
+   <details id="landmarks" class="landmark-panel field-detail">
+    <summary>Landmarks</summary>
+    <div class="landmark-body">
+    <div class="landmark-heading"><span class="screen-compass" title="Screen north stays up">N ↑</span></div>
     <div class="compass-pair">
      <figure><figcaption>Original</figcaption><canvas id="reference-compass" width="144" height="144" role="img" aria-label="Original positions of landmark A triangle, B diamond, and C ring"></canvas></figure>
      <figure id="current-map"><figcaption>Now</figcaption><canvas id="current-compass" width="144" height="144" role="img" aria-label="Current positions of landmark A triangle, B diamond, and C ring"></canvas></figure>
     </div>
     <button id="reveal-rotation" class="quiet" hidden>Reveal rotation</button><p id="rotation-answer" hidden></p>
-   </section>
+    </div>
+   </details>
    <details id="activity" class="field-detail">
     <summary>Neuron activity</summary>
     <div id="neurons"></div>
     <div class="activity-legend"><span><i class="mini-line"></i>Current</span><span id="target-key"><i class="mini-target"></i>Next-step target</span></div>
    </details>
    <details class="field-detail">
-    <summary>How it works</summary>
-    <p>Colored numbers show which grid cells are active on each tile. A white tile has none. Hover over a tile to see it up close.</p>
-    <p>When the board turns, the walls, landmarks, and firing patterns move together. Follow your exact route, including any backtracking. Different tiles can share a pattern.</p>
-    <p>The game remembers the route. The grid cells don’t.</p>
+    <summary>Board key</summary>
+    <div class="board-footer">
+    <div class="legend"><span><i class="dot start">S</i>Start</span><span><i class="dot goal">G</i>Goal</span><span><i class="dot wall">×</i>Wall</span><span id="path-key"><i class="dot path"></i>Your route</span></div>
+    <span class="keys">Arrow keys or WASD</span>
+   </div>
+    <p>Colored numbers show the active grid cells. A white tile has none.</p>
+    <p>Guided shows the next three patterns. Memory hides them.</p>
    </details>
    <button id="replay-again" class="quiet" hidden>Restart replay</button>
   </aside>
  </div>
 </main>
-<div id="tile-hover" class="tile-hover" hidden aria-hidden="true"><strong id="hover-title"></strong><canvas id="hover-canvas" width="160" height="160"></canvas><span id="hover-description"></span></div><script type="module" src="app.mjs?v=4913146012"></script></body></html>
+<div id="tile-hover" class="tile-hover" hidden aria-hidden="true"><strong id="hover-title"></strong><canvas id="hover-canvas" width="160" height="160"></canvas><span id="hover-description"></span></div><script type="module" src="app.mjs?v=6929ab95c0"></script></body></html>
