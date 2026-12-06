@@ -18,7 +18,7 @@ function landmark(context,mark,cx,cy,r){
  context.fill();context.stroke();context.fillStyle='#25243b';context.font=`800 ${Math.max(9,r*.9)}px system-ui`;context.textAlign='center';context.textBaseline='middle';context.fillText(mark.id,cx,cy+(mark.id==='A'?r*.25:0));context.restore();
 }
 function drawCompass(){for(const [id,marks] of [['reference-compass',LANDMARKS],['current-compass',game.landmarks||LANDMARKS]]){const c=$(id),g=c.getContext('2d'),pad=13,span=c.width-pad*2;g.clearRect(0,0,c.width,c.height);g.fillStyle='#f4f1ea';g.fillRect(pad,pad,span,span);g.strokeStyle='#ded9ce';g.lineWidth=1;for(let n=0;n<=4;n++){const a=pad+n*span/4;g.beginPath();g.moveTo(a,pad);g.lineTo(a,pad+span);g.moveTo(pad,a);g.lineTo(pad+span,a);g.stroke();}for(const mark of marks)landmark(g,mark,pad+(mark.x+.5)/SIZE*span,pad+(mark.y+.5)/SIZE*span,8);}
- const inReplay=['replay','won'].includes(game.phase);$('reveal-rotation').hidden=!inReplay||rotationRevealed;$('rotation-answer').hidden=!inReplay||!rotationRevealed;$('rotation-answer').textContent=rotationRevealed?`${game.rotation*90}° clockwise. The entire environment rotated; screen north stays up.`:'';
+ const inReplay=['replay','won'].includes(game.phase);$('reveal-rotation').hidden=!inReplay||rotationRevealed;$('rotation-answer').hidden=!inReplay||!rotationRevealed;$('rotation-answer').textContent=rotationRevealed?`${game.rotation*90}° clockwise.`:'';
 }
 function draw(){const cell=canvas.width/SIZE;ctx.fillStyle='#e4e0d8';ctx.fillRect(0,0,canvas.width,canvas.height);const visibleRoute=['replay','won'].includes(game.phase)?(game.visitedReplay||[]):game.route;const route=new Set(visibleRoute.map(p=>`${p.x},${p.y}`));
  for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){const key=`${x},${y}`,left=x*cell,top=y*cell;paintTile(ctx,left+1,top+1,cell-2,visibleLevels(x,y),game.walls.has(key));if(!game.walls.has(key)&&route.has(key)){ctx.strokeStyle='#25243b';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.strokeRect(left+4,top+4,cell-8,cell-8);ctx.setLineDash([]);}}
@@ -73,7 +73,7 @@ async function replay(){
  $('current-map').hidden=false;
  $('landmarks').open=true;
  const angle=game.rotation===0?(1+((game.seed-1)%3))*90:0;
- $('status').textContent=angle?'Rotating…':'Returning to the rotated start…';
+ $('status').textContent=angle?'Rotating…':'Restarting replay…';
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  let spin,compassSpin;
  try{
@@ -143,11 +143,11 @@ function launchIntro(){
    ctx.restore();
    $('intro-progress-text').textContent=`Neuron ${index+1} of 16 · spacing ${SCALES[index]} squares`;
    document.querySelectorAll('.neuron').forEach((n,i)=>n.classList.toggle('intro-active',i===index));
-  }else if(elapsed<holdEnd){introCount=16;draw();$('intro-progress-text').textContent='16 overlapping patterns. One spatial code.';}
+  }else if(elapsed<holdEnd){introCount=16;draw();$('intro-progress-text').textContent='All 16 patterns are in place.';}
   else{
    introCount=null;draw();const p=game.start,cell=canvas.width/SIZE,pulse=(elapsed-holdEnd)/1500;
    ctx.save();ctx.strokeStyle='#7758e8';ctx.lineWidth=5;ctx.globalAlpha=.9-.5*pulse;ctx.beginPath();ctx.arc((p.x+.5)*cell,(p.y+.5)*cell,cell*(.55+.5*(Math.sin(pulse*Math.PI*3)**2)),0,Math.PI*2);ctx.stroke();ctx.restore();
-   $('intro-progress-text').textContent='You start here at S. Arrow keys take you toward G.';
+   $('intro-progress-text').textContent='Start at S.';
   }
   introFrame=requestAnimationFrame(frame);
  }
