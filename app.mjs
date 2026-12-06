@@ -18,7 +18,7 @@ function landmark(context,mark,cx,cy,r){
  context.fill();context.stroke();context.fillStyle='#25243b';context.font=`800 ${Math.max(9,r*.9)}px system-ui`;context.textAlign='center';context.textBaseline='middle';context.fillText(mark.id,cx,cy+(mark.id==='A'?r*.25:0));context.restore();
 }
 function drawCompass(){for(const [id,marks] of [['reference-compass',LANDMARKS],['current-compass',game.landmarks||LANDMARKS]]){const c=$(id),g=c.getContext('2d'),pad=13,span=c.width-pad*2;g.clearRect(0,0,c.width,c.height);g.fillStyle='#faf8fe';g.fillRect(pad,pad,span,span);g.strokeStyle='#e4dfeb';g.lineWidth=1;for(let n=0;n<=4;n++){const a=pad+n*span/4;g.beginPath();g.moveTo(a,pad);g.lineTo(a,pad+span);g.moveTo(pad,a);g.lineTo(pad+span,a);g.stroke();}for(const mark of marks)landmark(g,mark,pad+(mark.x+.5)/SIZE*span,pad+(mark.y+.5)/SIZE*span,8);}
- const inReplay=['replay','won'].includes(game.phase);$('reveal-rotation').hidden=!inReplay||rotationRevealed;$('rotation-answer').hidden=!inReplay||!rotationRevealed;$('rotation-answer').textContent=rotationRevealed?`${game.rotation*90}° clockwise. The entire environment rotated; screen north stays up.`:'';$('compass-note').textContent=inReplay?'Compare A, B, and C. Infer how the environment turned.':'Remember these landmarks. Their positions will help you reorient.';
+ const inReplay=['replay','won'].includes(game.phase);$('reveal-rotation').hidden=!inReplay||rotationRevealed;$('rotation-answer').hidden=!inReplay||!rotationRevealed;$('rotation-answer').textContent=rotationRevealed?`${game.rotation*90}° clockwise. The entire environment rotated; screen north stays up.`:'';
 }
 function draw(){const cell=canvas.width/SIZE;ctx.fillStyle='#e8e2f0';ctx.fillRect(0,0,canvas.width,canvas.height);const visibleRoute=['replay','won'].includes(game.phase)?(game.visitedReplay||[]):game.route;const route=new Set(visibleRoute.map(p=>`${p.x},${p.y}`));
  for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){const key=`${x},${y}`,left=x*cell,top=y*cell;paintTile(ctx,left+1,top+1,cell-2,visibleLevels(x,y),game.walls.has(key));if(!game.walls.has(key)&&route.has(key)){ctx.strokeStyle='#25243b';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.strokeRect(left+4,top+4,cell-8,cell-8);ctx.setLineDash([]);}}
@@ -26,21 +26,39 @@ function draw(){const cell=canvas.width/SIZE;ctx.fillStyle='#e8e2f0';ctx.fillRec
  for(const [p,label]of [[game.start||START,'S'],[game.goal||GOAL,'G']]){ctx.fillStyle='#25243b';ctx.fillRect(p.x*cell+1,p.y*cell+1,17,17);ctx.fillStyle='#fff';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,p.x*cell+9.5,p.y*cell+9.5);}
  if(flash){ctx.fillStyle='#f48372bb';ctx.fillRect(flash.x*cell+1,flash.y*cell+1,cell-2,cell-2);}const p=game.position;ctx.shadowColor='#24243b99';ctx.shadowBlur=9;ctx.fillStyle='#24243b';ctx.beginPath();ctx.arc((p.x+.5)*cell,(p.y+.5)*cell,cell*.18,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='white';ctx.lineWidth=3;ctx.stroke();
  if(hovered){ctx.strokeStyle='#25243b';ctx.lineWidth=3;ctx.strokeRect(hovered.x*cell+1.5,hovered.y*cell+1.5,cell-3,cell-3);}}
-function chips(levels){const ids=activeIds(levels);return ids.length?ids.map(id=>`<span class="pattern-chip" style="background:${COLORS[id-1]};color:${textColor(COLORS[id-1])}">${id}</span>`).join(''):'<span class="silent-chip">White tile · no active neurons</span>';}
-function render(){draw();drawCompass();const replay=game.phase==='replay',won=game.phase==='won',ready=game.phase==='ready';$('phase-badge').textContent=replay?'ROTATED WORLD · REORIENT':won?'SEQUENCE COMPLETE':ready?'PATTERNS RECORDED':'EXPLORING';$('phase-title').textContent=replay?'Same world. A different orientation.':won?'You followed the neural sequence.':ready?'Ready to turn your world around?':'Find your way to the other side.';$('step-count').textContent=replay||won?`${game.step} / ${game.route.length-1}`:game.route.length-1;$('step-label').textContent=replay||won?'patterns followed':'steps recorded';$('progress').textContent=replay||won?`${Math.round(game.step/(game.route.length-1)*100)}%`:'—';$('mistakes').textContent=game.mistakes;
- $('stage-explore').classList.toggle('active',game.phase==='explore'||ready);$('stage-replay').classList.toggle('active',replay);$('stage-won').classList.toggle('active',won);$('board-message').hidden=!(ready||won);$('message-title').textContent=won?'You found your bearings.':'You made it across.';$('message-copy').textContent=won?`${game.route.length-1} steps followed through the rotated world, with ${game.mistakes} lava misstep${game.mistakes===1?'':'s'}. Try again or explore a fresh board.`:`Your ${game.route.length-1}-step color sequence is saved. Next: the whole environment rotates. Use its landmarks and firing patterns to retrace the same route.`;$('main-action').textContent=won?'Replay the rotated route ↺':'Rotate the world →';$('message-icon').textContent=won?'✓':'✦';$('replay-again').hidden=game.phase==='explore';$('target-key').hidden=mode!=='guided';$('path-key').lastChild.textContent=replay||won?' Followed route':'Your route';
- const target=mode==='guided'&&replay?getTargetLevels(game):null,current=getLevels(game,game.position.x,game.position.y);$('next-pattern').classList.toggle('waiting',!target);$('next-pattern-chips').innerHTML=target?game.sequence.slice(game.step+1,game.step+4).map((levels,i)=>`<div class="pattern-step"><span class="pattern-step-label">${i===0?'Next':`Then ${i+1}`}</span><div class="pattern-step-colors">${chips(levels)}</div></div>`).join(''):`<span class="pattern-note">${mode==='memory'?'Target hidden. Remember the original color sequence.':replay?'Sequence complete.':'Your next pattern appears here after rotation.'}</span>`;
- document.querySelectorAll('.neuron').forEach((row,i)=>{const a=current[i];row.querySelector('.activity-fill').style.width=`${a*100}%`;row.querySelector('.activity-value').textContent=`${Math.round(a*100)}%`;const light=row.querySelector('.neuron-light');light.style.opacity=a>0?1:.2;light.style.color=textColor(COLORS[i]);light.style.boxShadow=a>.5?`0 0 ${a*12}px ${COLORS[i]}66`:'none';const marker=row.querySelector('.target-marker');marker.hidden=!target;if(target)marker.style.left=`${target[i]*100}%`;});
- $('tip-text').innerHTML=replay?'<b>Find your bearings.</b> A, B, and C moved with the whole world. Use the landmark compass and colors to follow your original route.':'<b>Discover the pattern as you walk.</b> Unvisited tiles hide their neurons. Visited tiles keep their colors; hover to enlarge them. After rotation, all firing fields are visible.';
+function chips(levels){const ids=activeIds(levels);return ids.length?ids.map(id=>`<span class="pattern-chip" style="background:${COLORS[id-1]};color:${textColor(COLORS[id-1])}">${id}</span>`).join(''):'<span class="silent-chip">White tile</span>';}
+function render(){draw();drawCompass();
+ const replay=game.phase==='replay',won=game.phase==='won',ready=game.phase==='ready';
+ $('phase-title').textContent=replay?'Retrace your route.':won?'Route complete.':ready?'Ready to rotate.':'Walk from S to G.';
+ $('step-count').textContent=replay||won?`${game.step} / ${game.route.length-1}`:game.route.length-1;
+ $('step-label').textContent=game.route.length===2?'step':'steps';
+ $('mistake-count').hidden=!replay&&!won;
+ $('mistakes').textContent=game.mistakes;
+ $('mistake-label').textContent=game.mistakes===1?'mistake':'mistakes';
+ $('current-map').hidden=!(replay||won);
+ $('board-message').hidden=!(ready||won);
+ $('message-title').textContent=won?'Route complete.':'You reached G.';
+ $('message-copy').textContent=won?`${game.route.length-1} steps · ${game.mistakes} mistake${game.mistakes===1?'':'s'}`:'Retrace the same route after the board turns.';
+ $('main-action').textContent=won?'Replay route':'Rotate the world';
+ $('replay-again').hidden=game.phase!=='replay';
+ $('path-key').lastChild.textContent=replay||won?'Followed route':'Your route';
+ const target=mode==='guided'&&replay?getTargetLevels(game):null,current=getLevels(game,game.position.x,game.position.y);
+ $('next-pattern').hidden=!target;
+ $('target-key').hidden=!target;
+ $('next-pattern-chips').innerHTML=target?game.sequence.slice(game.step+1,game.step+4).map((levels,i)=>`<div class="pattern-step"><span class="pattern-step-label">${i===0?'Next':i+1}</span><div class="pattern-step-colors">${chips(levels)}</div></div>`).join(''):'';
+
+ document.querySelectorAll('.neuron').forEach((row,i)=>{const a=current[i];row.querySelector('.activity-fill').style.width=`${a*100}%`;row.querySelector('.activity-value').textContent=`${Math.round(a*100)}%`;const light=row.querySelector('.neuron-light');light.style.opacity=a>0?1:.2;light.style.color=textColor(COLORS[i]);const marker=row.querySelector('.target-marker');marker.hidden=!target;if(target)marker.style.left=`${target[i]*100}%`;});
+
  if(hovered)updateHover();}
-function act(direction){if(onboarding)return 'onboarding';if(reorienting)return 'rotating';if(!directions[direction])return;const [dx,dy]=directions[direction],attempted={x:game.position.x+dx,y:game.position.y+dy},result=move(game,dx,dy);if(result==='lava'){flash=attempted;clearTimeout(flashTimer);document.querySelector('.play-panel').classList.remove('lava');void canvas.offsetWidth;document.querySelector('.play-panel').classList.add('lava');flashTimer=setTimeout(()=>{flash=null;draw();},450);$('status').textContent='Lava! That wasn’t the next pattern on the rotated route. Stay here and try another direction.';}else if(result==='blocked')$('status').textContent='That way is blocked. Choose an open neighboring tile.';else if(result==='ready')$('status').textContent='Route recorded. Rotate the environment when you’re ready.';else if(result==='won')$('status').textContent='Success! You retraced the same route through the rotated world.';else if(result==='moved')$('status').textContent=game.phase==='replay'?'Right pattern. Find the next color combination.':'Recording your color sequence. Head to the G goal on the right.';render();return result;}
+function act(direction){if(onboarding)return 'onboarding';if(reorienting)return 'rotating';if(!directions[direction])return;const [dx,dy]=directions[direction],attempted={x:game.position.x+dx,y:game.position.y+dy},result=move(game,dx,dy);if(result==='lava'){flash=attempted;clearTimeout(flashTimer);document.querySelector('.play-panel').classList.remove('lava');void canvas.offsetWidth;document.querySelector('.play-panel').classList.add('lava');flashTimer=setTimeout(()=>{flash=null;draw();},450);$('status').textContent='Off route. Try another direction.';}else if(result==='blocked')$('status').textContent='Blocked.';else if(result==='ready')$('status').textContent='Route saved.';else if(result==='won')$('status').textContent='Route complete.';else if(result==='moved')$('status').textContent='';render();return result;}
 async function replay(){
  if(reorienting||!['ready','replay','won'].includes(game.phase))return;
  reorienting=true;hideHover();flash=null;clearTimeout(flashTimer);draw();
  const buttons=[...document.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
  $('board-message').hidden=true;
+ $('current-map').hidden=false;
  const angle=game.rotation===0?(1+((game.seed-1)%3))*90:0;
- $('status').textContent=angle?'Watch the landmarks and firing fields turn together…':'Returning to the rotated start…';
+ $('status').textContent=angle?'Rotating…':'Returning to the rotated start…';
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  let spin,compassSpin;
  try{
@@ -56,14 +74,14 @@ async function replay(){
   }
   if(beginReplay(game)){
    rotationRevealed=false;
-   $('status').textContent=mode==='guided'?'The world has rotated. Compare the landmarks, then follow the next-pattern clue.':'The world has rotated. Use the landmarks to reorient your remembered route.';
+   $('status').textContent=mode==='guided'?'Compare the landmarks and use the next patterns.':'Compare the landmarks, then retrace your route.';
   }
  }finally{
   spin?.cancel();compassSpin?.cancel();reorienting=false;buttons.forEach(b=>b.disabled=false);render();canvas.focus();
  }
 }
-$('main-action').onclick=replay;$('replay-again').onclick=replay;$('new-board').onclick=()=>{if(['explore','replay','ready'].includes(game.phase)&&game.route.length>1&&!confirm('Start a new board? Your current sequence will be cleared.'))return;game=createGame(game.seed+1);rotationRevealed=false;flash=null;hideHover();$('status').textContent='Fresh board. Cross to the G goal and record a color sequence.';render();canvas.focus();};
-for(const name of ['guided','memory'])$(name).onclick=()=>{mode=name;for(const n of ['guided','memory']){$(n).classList.toggle('selected',n===mode);$(n).setAttribute('aria-pressed',String(n===mode));}$('mode-description').textContent=mode==='guided'?'Look ahead through three patterns. Use landmarks and remembered turns when tiles look alike.':'No next-pattern clues. Use the landmarks to reorient your route memory.';render();};
+$('main-action').onclick=replay;$('replay-again').onclick=replay;$('new-board').onclick=()=>{if(['explore','replay','ready'].includes(game.phase)&&game.route.length>1&&!confirm('Start a new board? Your current sequence will be cleared.'))return;game=createGame(game.seed+1);rotationRevealed=false;flash=null;hideHover();$('status').textContent='New board.';render();canvas.focus();};
+for(const name of ['guided','memory'])$(name).onclick=()=>{mode=name;for(const n of ['guided','memory']){$(n).classList.toggle('selected',n===mode);$(n).setAttribute('aria-pressed',String(n===mode));}$('mode-description').textContent=mode==='guided'?'See up to three upcoming patterns.':'No pattern preview.';render();};
 $('reveal-rotation').onclick=()=>{rotationRevealed=true;drawCompass();};
 const keymap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};document.addEventListener('keydown',e=>{if(onboarding||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea,select,[contenteditable]'))return;const dir=keymap[e.key]||keymap[e.key.toLowerCase()];if(dir){e.preventDefault();act(dir);}});document.querySelectorAll('[data-direction]').forEach(b=>b.onclick=()=>{act(b.dataset.direction);canvas.focus();});
 function updateHover(){if(!hovered)return;const levels=visibleLevels(hovered.x,hovered.y),wall=game.walls.has(`${hovered.x},${hovered.y}`);const hc=$('hover-canvas').getContext('2d');paintTile(hc,0,0,160,levels,wall);$('hover-title').textContent=`Tile ${hovered.x+1}, ${hovered.y+1}`;$('hover-description').textContent=wall?'Wall · blocked':!isRevealed(hovered.x,hovered.y)?'Unexplored · step here to reveal its neurons':activeIds(levels).length?`Neurons ${activeIds(levels).join(', ')}`:'No active neurons';}
@@ -83,14 +101,14 @@ function drawIntroCards(){
  turn.fillStyle='#7758e8';turn.font='26px system-ui';turn.textAlign='center';turn.fillText('↻',150,93);
 }
 function finishOnboarding(){
- cancelAnimationFrame(introFrame);introCount=null;onboarding=false;$('intro-progress').hidden=true;
+ cancelAnimationFrame(introFrame);introCount=null;onboarding=false;$('activity').open=false;$('intro-progress').hidden=true;
  if($('onboarding').open)$('onboarding').close();
  document.querySelectorAll('button').forEach(b=>b.disabled=false);
  document.querySelectorAll('.neuron').forEach(n=>n.classList.remove('intro-active'));
- render();$('status').textContent='You start at S. Use the arrow keys to explore toward G; each step reveals its neurons.';canvas.focus();
+ render();$('status').textContent='';canvas.focus();
 }
 function launchIntro(){
- $('onboarding').close();hideHover();onboarding=true;introCount=0;render();
+ $('onboarding').close();hideHover();onboarding=true;introCount=0;$('activity').open=true;render();
  canvas.scrollIntoView({block:'center',behavior:'instant'});
  document.querySelectorAll('button').forEach(b=>b.disabled=true);$('skip-build').disabled=false;$('intro-progress').hidden=false;
  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){finishOnboarding();return;}
